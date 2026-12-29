@@ -1,5 +1,16 @@
 # Olist E-commerce SQL Analysis
 
+<div align="left">
+  <img src="https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54" alt="Python" />
+  <img src="https://img.shields.io/badge/SQL-336791?style=for-the-badge" alt="SQL" />
+  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white" alt="GitHub Actions" />
+  <img src="https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white" alt="pytest" />
+  <img src="https://img.shields.io/badge/Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=black" alt="Ruff" />
+  <img src="https://img.shields.io/badge/GNU%20Make-A42E2B?style=for-the-badge" alt="Make" />
+</div>
+
 ![CI](https://github.com/kaur-nel/olist-sql-analysis/actions/workflows/ci.yml/badge.svg)
 
 End-to-end SQL analysis of the Olist Brazilian marketplace: about 99k orders from Sep 2016 to Aug 2018. Python loads the raw CSVs into PostgreSQL, SQL views clean the data, ten SQL files answer ten business questions, and the results are exported to CSV, charted and written up.
