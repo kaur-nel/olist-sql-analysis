@@ -4,7 +4,15 @@
 
 End-to-end SQL analysis of the Olist Brazilian marketplace: about 99k orders from Sep 2016 to Aug 2018. Python loads the raw CSVs into PostgreSQL, SQL views clean the data, ten SQL files answer ten business questions, and the results are exported to CSV, charted and written up.
 
-**One-line story:** slow delivery drives bad reviews, customers rarely come back (3.04% repeat), and revenue is concentrated in a few states and categories.
+**One-line story:** slow delivery goes with bad reviews, customers rarely come back (3.04% repeat), and revenue is concentrated in a few states and categories.
+
+## Recommendation and audience
+
+- **Audience:** an operations lead responsible for delivery.
+- **Decision:** review carriers and delivery estimates for AL, MA, PI and RJ, and alert on orders approaching 3 weeks.
+- **Key numbers:** bad reviews are 38.19% for orders taking 3+ weeks against 7.45% under a week; AL has the highest late rate at 23.93%.
+- **Caveats:** this is association, not proof that delay causes bad reviews, and the data does not show why orders are late.
+- **Next action:** pilot the alert in one of these states and compare review scores with a control group.
 
 ## The problem
 
@@ -43,6 +51,11 @@ Run everything inside Docker instead:
 ```bash
 docker compose --profile pipeline run --rm app
 ```
+
+Extra steps after the pipeline has run:
+
+- `make excel-data`: order-level `tblOrders` sheet for the hand-built workbook ([steps](docs/excel_guide.md)).
+- `make nlp`: review sentiment baseline and delivery-complaint comparison, written to `docs/nlp_report.md`. Hand-label `data/labels/delivery_check.csv` (1 or 0 in `human`), then run it again for tagger precision and recall.
 
 Other tasks: `test`, `lint`, `down` (for example `.\run.ps1 test` or `make test`).
 
@@ -121,13 +134,27 @@ Dotted lines are relationships with no foreign key in the database (zip prefix a
 
 ## How it works
 
-1. **Load** (`src/load_data.py`): explicit schema, bulk load with Postgres `COPY`, row counts verified, foreign keys and indexes added after the load. Safe to re-run.
+1. **Load** (`src/etl.py`, run as `python -m src.load_data`): extract, transform and load with upserts in one transaction. Bad rows go to `etl_quarantine` with a reason, and each run is recorded in `etl_run_log`.
 2. **Audit** (`sql/00_quality_checks.sql`): duplicates, nulls, impossible dates, orphan keys. See `docs/data_quality_report.md` and the decisions in `docs/data_quality_findings.md`.
 3. **Clean** (`sql/01_clean_views.sql`): 7 views, raw tables are never changed. `v_sales` is the main fact view.
 4. **Analyse** (`sql/q01` to `q10`): CTEs and window functions, each file with a Question / Approach / Assumptions block.
 5. **Chart** (`src/charts.py`): 5 PNGs built from the exported CSVs.
 
 Key definitions: revenue = `SUM(price)` excluding freight, for orders that are not canceled or unavailable; a person = `customer_unique_id`; late = delivered after the estimated date; groups under 30 orders are flagged as low-sample and not ranked.
+
+```mermaid
+flowchart LR
+    A[CSV files] --> B[extract] --> C[transform and validate]
+    C -->|good rows| D[upsert into raw tables]
+    C -->|bad rows| E[etl_quarantine]
+    D --> F[audit, views, queries, charts]
+    B -.-> G[etl_run_log]
+    D -.-> G
+```
+
+A re-run updates and adds rows but does not delete rows that left a CSV (except `geolocation` and `order_reviews`, which are replaced). Use `python -m src.load_data --full-refresh` to rebuild. Orphan rows are quarantined only once the foreign keys exist, so a first load keeps them for the audit to report.
+
+Exit codes: 0 success, 1 database error, 2 configuration, 3 bad data or file, 4 database unreachable.
 
 ## Results
 
@@ -146,7 +173,7 @@ Total revenue: R$13,494,400.74. Full write-up with actions and caveats: [docs/fi
 
 ## Tests and CI
 
-89 tests with `pytest`: unit tests for the loader and helpers, integration tests on tiny hand-made data in a separate `olist_test` database (every expected number worked out by hand), static checks on the SQL files, and read-only checks on the real data that pin the revenue total. GitHub Actions runs `ruff` and `pytest` on a fresh PostgreSQL 16 container on every push.
+107 tests with `pytest`: unit tests for the loader and helpers, integration tests on tiny hand-made data in a separate `olist_test` database (every expected number worked out by hand), static checks on the SQL files, and read-only checks on the real data that pin the revenue total. GitHub Actions runs `ruff` and `pytest` on a fresh PostgreSQL 16 container on every push.
 
 ## Limitations
 

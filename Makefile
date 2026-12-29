@@ -1,7 +1,7 @@
 .RECIPEPREFIX = >
 PY ?= python
 
-.PHONY: setup run test lint docker-run down help
+.PHONY: setup run test lint docker-run down help excel-data nlp
 
 help:
 > @echo Targets: setup run test lint docker-run down
@@ -14,6 +14,14 @@ setup:
 # Load data, audit, views, queries, charts (needs data/raw/*.csv)
 run:
 > $(PY) -m src.pipeline
+
+# Order-level Data sheet for the hand-built Excel workbook
+excel-data:
+> $(PY) -m src.excel.build_data_sheet
+
+# Review text model and report (needs the pipeline to have run)
+nlp:
+> $(PY) -m src.nlp.review_nlp
 
 test:
 > $(PY) -m pytest -q

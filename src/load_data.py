@@ -1,4 +1,4 @@
-"""Load the 9 Olist CSVs into PostgreSQL. Idempotent: safe to re-run."""
+"""Shared loader helpers. `python -m src.load_data` runs the ETL job in src/etl.py."""
 from __future__ import annotations
 
 import io
@@ -13,7 +13,7 @@ import yaml
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, Connection, Engine
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "configs" / "config.yaml"
@@ -166,27 +166,11 @@ def apply_constraints(engine: Engine, path: Path) -> None:
                         stmt[:90])
 
 
-def main() -> int:
-    cfg = load_config()
-    setup_logging(ROOT / cfg["paths"]["log_file"])
-    try:
-        engine = make_engine()
-        raw_dir = ROOT / cfg["paths"]["raw_data"]
-        log.info("Creating schema")
-        create_schema(engine, ROOT / cfg["paths"]["schema_sql"])
-        for t in cfg["tables"]:
-            with engine.begin() as conn:  # one transaction per table
-                col_types = get_column_types(conn, t["name"])
-                df = read_csv_validated(raw_dir / t["file"], col_types, t["name"])
-                n = copy_table(conn, t["name"], df)
-            log.info("Loaded %-35s %9d rows", t["name"], n)
-        apply_constraints(engine, ROOT / cfg["paths"]["constraints_sql"])
-    except (ConfigError, DataValidationError, FileNotFoundError, SQLAlchemyError) as exc:
-        log.error("Load failed: %s", exc)
-        log.error("Is Docker running? Try: docker compose ps")
-        return 1
-    log.info("Done")
-    return 0
+def main(argv: list[str] | None = None) -> int:
+    """Run the ETL job. Kept here so `python -m src.load_data` still works."""
+    from src import etl  # imported late: etl imports the helpers above
+
+    return etl.main(argv)
 
 
 if __name__ == "__main__":
