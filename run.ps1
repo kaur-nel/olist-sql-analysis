@@ -16,6 +16,8 @@ switch ($Task) {
         Invoke-Step "docker compose up -d --wait db"
     }
     "run"        { Invoke-Step "python -m src.pipeline" }
+    "excel-data" { Invoke-Step "python -m src.excel.build_data_sheet" }
+    "nlp"        { Invoke-Step "python -m src.nlp.review_nlp" }
     "test"       { Invoke-Step "python -m pytest -q" }
     "lint"       { Invoke-Step "python -m ruff check ." }
     "docker-run" {

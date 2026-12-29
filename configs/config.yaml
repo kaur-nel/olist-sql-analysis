@@ -26,3 +26,18 @@ charts:
   images_dir: docs/images
   dpi: 150
   revenue_start_month: "2017-01"
+etl:
+  connect_attempts: 5
+  backoff_seconds: 1.0      # doubles after each failed attempt
+  max_reject_pct: 1.0       # fail the run if a table rejects more than this share of rows
+excel:
+  output: outputs/olist_summary.xlsx
+nlp:
+  test_size: 0.2
+  min_df: 3
+  report: docs/nlp_report.md
+  labels_file: data/labels/delivery_check.csv
+  sample_tagged: 100
+  sample_random: 200
+  delivery_keywords: [atraso, atrasado, atrasada, atrasou, demora, demorou, demorado, entrega,
+                      entregue, entregaram, prazo, nao recebi, nao chegou, ainda nao chegou]
